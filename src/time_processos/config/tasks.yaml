@@ -1,0 +1,194 @@
+planejar_processamento:
+  description: >
+    Como Engenheiro de Processos, analise as fontes do processo "{processo}"
+    da empresa {empresas}, departamento {departamento}, antes de delegar.
+    O código já identificou a execução, consultou o histórico e reuniu fontes
+    complementares. Não trate documentos complementares como versões concorrentes.
+    Delimite escopo, evidências e tarefas para Analista e Especialista.
+    Se existirem contradições não resolvidas, registre conflitos; não invente solução.
+    Orientações validadas: {orientacoes}
+    Contexto dos repositórios autorizados: {repositorios}
+    Fontes: {material}
+  expected_output: >
+    Objeto PlanoEngenheiro com escopo, fontes_consolidadas, tarefas_delegadas
+    e conflitos. Use lista vazia quando não houver conflitos.
+  agent: engenheiro_processos
+  output_file: output/{pasta}/etapas/00_plano_engenheiro.json
+
+mapear_as_is:
+  description: >
+    Mapeie o processo atual "{processo}" do departamento {departamento}
+    (empresas atendidas, se citadas: {empresas}).
+
+    Use SOMENTE o material abaixo. Não acrescente etapas, sistemas, cargos ou
+    números que ele não mencione; onde faltar, escreva "Não informado" e crie um
+    GAP com uma pergunta objetiva.
+
+    Identifique: objetivo, escopo, fluxo textual na ordem real, etapas
+    (responsável, sistema, entrada, saída, exceções) e problemas (gargalos,
+    retrabalhos, riscos, falhas de controle, dependência de pessoa), cada um com
+    a evidência retirada do material.
+
+    ARQUIVOS DE APOIO no sandbox: {anexos}
+    Se houver arquivos, leia-os com as ferramentas do sandbox. Para contar,
+    somar ou medir, escreva um script e execute-o no sandbox: nunca estime de
+    cabeça. Só afirme um número se ele vier do material ou do resultado de um
+    script.
+
+    MATERIAL DE ENTRADA:
+    {material}
+
+    ORIENTAÇÕES VALIDADAS E PLANO DO ENGENHEIRO:
+    {orientacoes}
+  expected_output: >
+    Objeto AsIs com objetivo, escopo, empresas_envolvidas, fluxo_textual,
+    etapas ordenadas por numero, problemas com id/tipo/etapas_relacionadas/evidencia
+    e gaps com pergunta. Cada etapa informa responsavel, sistema, entrada, saida
+    e excecoes. Preserve os trechos de evidência no campo próprio.
+  agent: analista_processos
+  context:
+    - planejar_processamento
+  output_file: output/{pasta}/etapas/01_as_is.json
+
+modelar_as_is:
+  description: >
+    Modele a operação atual do processo "{processo}" em BPMN.
+    Preserve responsáveis, ordem, decisões, retornos e exceções documentados.
+    Não antecipe melhorias TO-BE. O modelo tem liberdade para criar gateways,
+    condicionais e ramificações sempre que o processo exigir, mesmo que a fonte
+    não utilize termos explícitos de decisão. O desenho deve refletir a realidade
+    do processo, não uma estrutura pré-definida.
+    Identifique tarefas por verbo e objeto e decisões por pergunta.
+    Use papéis, não nomes pessoais. Dado ausente permanece não informado.
+    Foque em desenhar o processo; não insira anotações de validação ou registros
+    de justificativa no diagrama. Não use ferramentas do sandbox nesta tarefa:
+    a modelagem é textual. Responda somente com o JSON da modelagem.
+  expected_output: >
+    Objeto ModelagemAsIs com o fluxo atual em fluxo. Inclua início, fim e os
+    caminhos que representam o processo documentado. Mantenha apenas o fluxo e
+    os dados do processo.
+  agent: analista_processos
+  context:
+    - mapear_as_is
+  output_file: output/{pasta}/etapas/02_modelagem_as_is.json
+
+revisar_as_is:
+  description: >
+    Como Analista de Processos, revise o AS-IS e a modelagem AS-IS que você
+    produziu antes de o Especialista propor o TO-BE.
+    Compare os dados com as fontes e confira a cobertura de TODAS as etapas do
+    diagnóstico no fluxo, além de responsáveis, decisões, exceções e retornos.
+    Corrija o fluxo quando a fonte sustentar a correção e registre cada ajuste
+    em ajustes_aplicados. Não reescreva fatos que a fonte não sustenta; informação
+    ausente permanece "Não informado" e continua como GAP no AS-IS.
+    Não antecipe melhorias TO-BE. Responda somente com o JSON da modelagem revisada.
+  expected_output: >
+    Objeto RevisaoAsIs com o fluxo AS-IS revisado e a lista ajustes_aplicados.
+    Aprove apenas quando o fluxo representar as etapas documentadas; não invente
+    etapas para preencher lacunas.
+  agent: analista_processos
+  context:
+    - mapear_as_is
+    - modelar_as_is
+  output_file: output/{pasta}/etapas/03_revisao_as_is.json
+
+propor_to_be:
+  description: >
+    Use o AS-IS do Analista e a modelagem AS-IS revisada como referência.
+    Proponha melhorias para os problemas do Analista. Cada melhoria deve indicar problema_id,
+    ação, justificativa, impacto, esforço, ganho esperado e candidatura à automação.
+    Todo problema tem uma melhoria; pode ser manter, com justificativa.
+    Priorize eliminar, simplificar, padronizar, controlar e então automatizar.
+    Defina regras, papéis, controles e KPIs. Não invente prazos ou números;
+    use A medir e A definir com o gestor quando não houver base.
+    Havendo anexos ({anexos}), os cálculos são realizados no sandbox.
+  expected_output: >
+    Objeto ToBe com melhorias vinculadas por problema_id aos problemas do AS-IS;
+    cada melhoria informa id, acao, descricao, justificativa, impacto, esforco,
+    ganho_esperado e candidata_automacao. Inclua regras_de_negocio,
+    papeis_e_controles, kpis e premissas, mesmo quando as listas forem vazias.
+  agent: especialista_melhoria
+  context:
+    - mapear_as_is
+    - revisar_as_is
+  output_file: output/{pasta}/etapas/04_to_be.json
+
+modelar_to_be:
+  description: >
+    Construa o fluxo TO-BE do processo "{processo}", usando o AS-IS revisado e
+    as melhorias que você propôs em propor_to_be.
+    Não regenere o fluxo AS-IS.
+    Entregue fluxo futuro, entradas, saídas e sistemas conforme os dados
+    disponíveis e as melhorias propostas. O modelo tem liberdade para estruturar
+    o fluxo com os gateways, condicionais e caminhos que o processo melhorado
+    exigir, sem se prender a uma estrutura rígida de saídas.
+    Seja conciso e foque na representação do processo futuro, sem repetir
+    diagnóstico ou fontes. LUCI: {luci}. O código publica os artefatos; não
+    publique diretamente. Não use ferramentas do sandbox nesta tarefa: a
+    modelagem é textual. Responda somente com o JSON da modelagem.
+  expected_output: >
+    Objeto ModelagemToBe com fluxo futuro, entradas, saidas e sistemas. O fluxo
+    deve ter início, tarefas, decisões e fim, com raia e sistema por etapa.
+    Mantenha apenas o fluxo e os dados do processo.
+  agent: especialista_melhoria
+  context:
+    - revisar_as_is
+    - propor_to_be
+  output_file: output/{pasta}/etapas/05_modelagem_to_be.json
+
+auditar_consistencia_pacote:
+  description: >
+    Faça a auditoria de consistência do pacote do processo "{processo}"
+    ({departamento}). Compare 01_as_is.json, 02_modelagem_as_is.json,
+    03_revisao_as_is.json, 04_to_be.json e 05_modelagem_to_be.json.
+    Confira se os IDs de origem do TO-BE existem no AS-IS e se os nomes de atores
+    e sistemas são coerentes entre AS-IS, TO-BE e BPMN; mudanças de papel
+    justificadas e sistemas novos propostos devem estar identificados como
+    propostas, não como fatos da operação atual. Todo problema do AS-IS deve ter
+    melhoria associada, inclusive quando a decisão justificada for manter.
+    Confira se números, percentuais e prazos apresentados como fatos constam
+    literalmente nas fontes originais; metas propostas devem estar identificadas
+    como propostas. Verifique referências dos nós e arestas BPMN contra as tarefas
+    do fluxo TO-BE e a cobertura das etapas do AS-IS no fluxo AS-IS revisado.
+    Para cada falha, registre artefato, local, tipo, gravidade e correção mínima.
+    Erros factuais e lacunas de rastreabilidade são bloqueantes; inconsistência
+    interna é bloqueante quando prejudica a execução. Não corrija os artefatos.
+    Fontes originais: {material}
+  expected_output: >
+    Objeto AuditoriaConsistencia com parecer_consistencia e lista de falhas.
+    Cada falha registra artefato, local, tipo, gravidade e correcao_minima.
+    Marque aprovado somente quando não houver falha bloqueante.
+  agent: auditor_tecnico
+  context:
+    - mapear_as_is
+    - revisar_as_is
+    - propor_to_be
+    - modelar_to_be
+  output_file: output/{pasta}/etapas/06_auditoria_consistencia.json
+
+emitir_parecer_final:
+  description: >
+    Use a auditoria de consistência e as fontes originais para emitir parecer
+    independente sobre o pacote do processo "{processo}". Verifique se o AS-IS
+    descreve o processo sem omissões ou acréscimos relevantes, se as melhorias
+    TO-BE se apoiam em problemas reais, e se o fluxo TO-BE é executável com as
+    informações documentadas. Falha semântica grave ou qualquer falha bloqueante
+    na auditoria impõe decisão rejeitado; caso contrário, use
+    aprovado_para_homologacao. Em caso de rejeição, agrupe as correções pelo
+    agente que produziu o artefato: analista_processos (01_as_is,
+    02_modelagem_as_is e 03_revisao_as_is) ou especialista_melhoria (04_to_be e
+    05_modelagem_to_be). Não atribua correções de artefatos ao engenheiro_processos
+    nem ao auditor_tecnico. Não corrija os artefatos e não homologue em nome de
+    pessoas. Fontes originais: {material}
+  expected_output: >
+    Objeto ParecerFinal com decisao binária, justificativa, falhas_semanticas
+    e correcoes_por_agente. Em rejeição, cada correção informa o agente
+    responsável e os apontamentos; em aprovação, use listas vazias.
+  agent: auditor_tecnico
+  context:
+    - auditar_consistencia_pacote
+    - mapear_as_is
+    - revisar_as_is
+    - propor_to_be
+    - modelar_to_be
+  output_file: output/{pasta}/etapas/07_parecer_final.json

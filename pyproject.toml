@@ -1,0 +1,26 @@
+[project]
+name = "time_processos"
+version = "0.1.0"
+description = "Equipe de agentes de processos da Brocker (AS-IS, TO-BE e BPMN)"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[tools]==1.14.4",
+    "python-docx>=1.1.2",
+    "pdfplumber>=0.11",
+]
+
+[project.scripts]
+time_processos = "time_processos.main:run"
+run_crew = "time_processos.main:run"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -1,0 +1,52 @@
+# Segredos e credenciais — nunca versionar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials*
+
+# Logs, bases e temporários locais
+*.log
+*.jsonl
+*.sqlite3
+*.db
+*.tmp
+
+# Gerados pelo Python / uv / testes
+.venv/
+__pycache__/
+*.py[oc]
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+wheels/
+*.egg-info
+.DS_Store
+Thumbs.db
+
+# Documentos de clientes e artefatos de processo (dados confidenciais).
+# Só a estrutura das pastas vai para o Git; exemplos devem ser sintéticos.
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.odt
+*.ods
+*.csv
+*.bpmn
+entrada/*
+!entrada/.gitkeep
+processados/*
+!processados/.gitkeep
+sandbox/*
+!sandbox/.gitkeep
+output/*
+!output/.gitkeep
